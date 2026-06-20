@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 辅助英语阅读适配助手 · AI-Assisted Reading Fit Assistant</title>
+<style>
+  :root{
+    --bg:#f6f7f5; --paper:#ffffff; --ink:#1f2a33; --ink-soft:#54636e; --line:#e4e8e6;
+    --brand:#2f6f6a; --brand-d:#23534f; --brand-l:#e7f0ef; --accent:#c98a3a;
+    --comfort:#3f8f6b; --growth:#4a86c5; --challenge:#d29a3a; --frustration:#b76a6a;
+    --shadow:0 1px 2px rgba(31,42,51,.05),0 6px 20px rgba(31,42,51,.06); --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",-apple-system,system-ui,Segoe UI,Roboto,sans-serif;
+    line-height:1.7;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:880px;margin:0 auto;padding:0 20px 80px}
+  /* accessibility helpers */
+  .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  :focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
+  [tabindex="-1"]:focus{outline:none}
+  header.top{position:sticky;top:0;z-index:20;background:rgba(246,247,245,.9);
+    backdrop-filter:saturate(140%) blur(8px);border-bottom:1px solid var(--line);}
+  .top-inner{max-width:880px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;gap:14px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--brand-d);font-size:14px;line-height:1.2}
+  .logo .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--brand),var(--brand-d));display:inline-block;flex:none}
+  .steps{display:flex;gap:6px;flex-wrap:wrap}
+  .step{font-size:11.5px;color:var(--ink-soft);padding:4px 9px;border-radius:20px;border:1px solid var(--line);background:var(--paper);white-space:nowrap}
+  button.step{appearance:none;-webkit-appearance:none;font-family:inherit;cursor:pointer}
+  .step.active{color:#fff;background:var(--brand);border-color:var(--brand)}
+  .step.done{color:var(--brand-d);background:var(--brand-l);border-color:var(--brand-l)}
+  .langtog{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--paper);flex:none}
+  .langtog button{appearance:none;border:none;background:transparent;cursor:pointer;font-family:inherit;
+    font-size:12.5px;font-weight:600;padding:6px 13px;color:var(--ink-soft)}
+  .langtog button.on{background:var(--brand);color:#fff}
+  .page{display:none;animation:fade .4s ease}
+  .page.show{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1{font-size:30px;line-height:1.35;margin:30px 0 12px;letter-spacing:.2px}
+  h2{font-size:21px;margin:30px 0 12px}
+  h3{font-size:16px;margin:0 0 8px}
+  p{margin:10px 0;color:var(--ink-soft)}
+  .lead{font-size:17px;color:var(--ink)}
+  .muted{color:var(--ink-soft);font-size:13.5px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);margin:16px 0}
+  .pill{display:inline-block;font-size:12px;font-weight:600;color:var(--brand-d);background:var(--brand-l);padding:4px 11px;border-radius:20px}
+  .note{background:#fbf6ec;border:1px solid #f0e2c6;color:#8a6a2f;border-radius:12px;padding:12px 16px;font-size:13.5px}
+  .btn{appearance:none;border:none;cursor:pointer;font-family:inherit;font-size:15px;font-weight:600;
+    padding:12px 22px;border-radius:11px;background:var(--brand);color:#fff;transition:.15s;box-shadow:var(--shadow)}
+  .btn:hover{background:var(--brand-d)}
+  .btn.ghost{background:var(--paper);color:var(--brand-d);border:1px solid var(--line);box-shadow:none}
+  .btn.ghost:hover{background:var(--brand-l)}
+  .btn.sm{font-size:13.5px;padding:9px 15px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px;align-items:center}
+  .spacer{flex:1}
+  label.fld{display:block;margin:18px 0 6px;font-weight:600;font-size:14.5px}
+  select,input,textarea{width:100%;font-family:inherit;font-size:14.5px;padding:11px 12px;border:1px solid var(--line);
+    border-radius:10px;background:var(--paper);color:var(--ink)}
+  select:focus,input:focus,textarea:focus{outline:none;border-color:var(--brand)}
+  textarea{min-height:74px;resize:vertical}
+  .chipset{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .chip{cursor:pointer;font-size:13.5px;padding:8px 14px;border:1px solid var(--line);border-radius:22px;background:var(--paper);color:var(--ink-soft);user-select:none;transition:.12s}
+  button.chip{appearance:none;-webkit-appearance:none;font-family:inherit;line-height:1.4}
+  .chip.sel{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:620px){.grid2{grid-template-columns:1fr}}
+  .vhead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .word{font-size:24px;font-weight:700;letter-spacing:.3px}
+  .lvtag{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;background:var(--brand-l);color:var(--brand-d)}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  @media(max-width:620px){.opts{grid-template-columns:1fr}}
+  .opt{cursor:pointer;border:1px solid var(--line);border-radius:11px;padding:12px 14px;font-size:14px;background:var(--paper);transition:.12s;display:flex;gap:10px;align-items:flex-start;text-align:left;color:var(--ink);width:100%}
+  button.opt{appearance:none;-webkit-appearance:none;font-family:inherit}
+  .opt:hover{border-color:var(--brand)}
+  .opt.sel{border-color:var(--brand);background:var(--brand-l)}
+  .opt .mk{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none;margin-top:2px}
+  .opt.sel .mk{border-color:var(--brand);background:var(--brand);box-shadow:inset 0 0 0 3px #fff}
+  .vbar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin:10px 0 4px}
+  .vbar > i{display:block;height:100%;background:var(--brand);width:0;transition:width .3s}
+  .meter{height:12px;border-radius:8px;background:var(--line);overflow:hidden}
+  .meter > i{display:block;height:100%;border-radius:8px;transition:width .6s ease}
+  .row-meter{display:flex;align-items:center;gap:12px;margin:10px 0}
+  .row-meter .nm{width:150px;font-size:13px;font-weight:600}
+  .row-meter .pc{width:46px;text-align:right;font-size:13px;color:var(--ink-soft)}
+  .row-meter .meter{flex:1}
+  .zonebar{display:flex;height:58px;border-radius:12px;overflow:hidden;margin:14px 0;border:1px solid var(--line)}
+  .zone{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;position:relative;text-align:center;padding:0 4px}
+  .zone .zicon{font-size:13px;line-height:1}
+  .zone small{font-weight:400;opacity:.92;font-size:10.5px}
+  .znum-line{position:relative;height:26px;margin-top:-4px}
+  .marker{position:absolute;top:0;transform:translateX(-50%);text-align:center;font-size:11px;color:var(--brand-d);font-weight:700}
+  .marker:before{content:"▲";display:block;font-size:11px;line-height:1}
+  .big-level{font-size:46px;font-weight:800;color:var(--brand-d);line-height:1;letter-spacing:.5px}
+  .lvl-sub{font-size:14px;color:var(--ink-soft)}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .tg{font-size:12.5px;padding:5px 11px;border-radius:20px;font-weight:600}
+  .tg.good{background:#e6f1ea;color:#2f6f4f}
+  .tg.gap{background:#f6ebe6;color:#a05a3f}
+  .tg.info{background:var(--brand-l);color:var(--brand-d)}
+  .reccard{border-left:4px solid var(--brand);padding:14px 16px;border-radius:10px;background:var(--paper);border:1px solid var(--line);margin:12px 0}
+  .reccard.match{box-shadow:0 0 0 2px var(--brand-l);border-color:var(--brand)}
+  .reccard .bestfit{font-size:11px;font-weight:700;color:#fff;background:var(--brand);padding:2px 8px;border-radius:6px;margin-left:8px}
+  .lvline{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-soft);margin-top:6px;flex-wrap:wrap}
+  .dotbar{display:flex;gap:4px}
+  .dotbar i{width:10px;height:10px;border-radius:50%;background:var(--line);display:inline-block}
+  .dotbar i.on{background:var(--brand)}
+  .srow{margin:18px 0}
+  .srow .lab{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:6px}
+  .srow .lab b{color:var(--brand-d)}
+  input[type=range]{-webkit-appearance:none;height:6px;border-radius:6px;background:linear-gradient(90deg,var(--brand) 0%,var(--brand) 50%,var(--line) 50%);padding:0}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--brand);cursor:pointer;box-shadow:var(--shadow)}
+  .scale{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink-soft);margin-top:2px}
+  .adjust-banner{border-radius:12px;padding:16px 18px;font-size:15px;font-weight:600;margin:14px 0;display:flex;gap:12px;align-items:center}
+  .adjust-up{background:#e6f1ea;color:#2f6f4f;border:1px solid #cfe6d8}
+  .adjust-keep{background:var(--brand-l);color:var(--brand-d);border:1px solid #d6e6e4}
+  .adjust-down{background:#f6ede6;color:#a05a3f;border:1px solid #ecd9cc}
+  .arrow{font-size:24px}
+  footer{max-width:880px;margin:0 auto;padding:24px 20px;color:var(--ink-soft);font-size:12px;border-top:1px solid var(--line)}
+  .barchart{display:flex;align-items:flex-end;gap:14px;height:160px;padding:10px 4px 0;border-bottom:1px solid var(--line)}
+  .barchart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .barchart .col .bar{width:70%;border-radius:8px 8px 0 0;background:var(--brand);transition:height .6s ease;min-height:3px}
+  .barchart .col .v{font-size:12px;color:var(--ink-soft);margin-bottom:4px}
+  .barlabels{display:flex;gap:14px;padding:6px 4px 0}
+  .barlabels .col{flex:1;text-align:center;font-size:11.5px;color:var(--ink-soft)}
+  .fitbadge{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;color:#fff;padding:8px 18px;border-radius:24px;box-shadow:var(--shadow)}
+  .linklike{appearance:none;-webkit-appearance:none;background:none;border:none;color:var(--brand-d);font-family:inherit;font-size:12px;cursor:pointer;text-decoration:underline;padding:0;margin-top:8px;display:inline-block}
+  #tf-input{min-height:130px}
+  /* reduced-motion support */
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+    .page{animation:none!important}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="logo"><span class="dot" aria-hidden="true"></span><span data-i18n="brand">AI 辅助英语阅读适配助手</span></div>
+    <nav class="steps" id="steps" aria-label="Steps / 步骤"></nav>
+    <div class="langtog" role="group" aria-label="Language / 语言">
+      <button id="lang-zh" class="on" aria-pressed="true" onclick="setLang('zh')">中文</button>
+      <button id="lang-en" aria-pressed="false" onclick="setLang('en')">EN</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- PAGE 1: LANDING -->
+<section class="page show" id="p-landing" role="region" aria-labelledby="h-landing">
+  <span class="pill" style="margin-top:34px;display:inline-block" data-i18n="land.pill">可读性参考 · 阅读适配工具</span>
+  <h1 id="h-landing" tabindex="-1" data-i18n-html="land.h1">找到适合你的英语阅读难度，<br>从「读得下去」开始。</h1>
+  <p class="lead" data-i18n-html="land.lead">这不是一场考试，也不是正式测评，没有分数排名，更不会有人评判你。它只是帮助你了解当前英语阅读舒适度的小工具，让你知道<b>从哪一类材料开始读最合适</b>。</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3 data-i18n="land.what.t">🌱 这是什么</h3>
+      <p class="muted" data-i18n="land.what.b">通过一份简短的背景问卷和词汇自评，我们会给出一个「可读性参考水平」，并推荐适合你的分级阅读材料。你还能粘贴一段英文做「文本适配检查」，读完后反馈感受，系统会动态帮你调整。</p>
+    </div>
+    <div class="card">
+      <h3 data-i18n="land.not.t">🤝 这不是什么</h3>
+      <p class="muted" data-i18n="land.not.b">不是正式 Lexile® 测评，不是英语等级考试，也不是用来给你「贴标签」的。所有结果都只是给你的参考起点，你随时可以往上或往下调整。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 data-i18n="land.steps.t">大约需要这几步</h3>
+    <p class="muted" style="margin-bottom:0" data-i18n="land.steps.b">① 填写学习背景 → ② 词汇自评 → ③ 查看可读性参考水平与阅读区间 → ④ 文本适配检查（可选）→ ⑤ 获取阅读推荐 → ⑥ 读后反馈 → ⑦ 动态调整。全程约 8–10 分钟，凭直觉作答即可。</p>
+  </div>
+
+  <div class="note" data-i18n-html="land.note">温馨提示：本工具为<b>原型演示（prototype）</b>，使用 readability-informed（可读性参考）方法估算阅读区间，全程约 8–10 分钟。它<b>不是考试，也不是正式测评</b>，只是帮你挑选合适的英文阅读材料；并非官方 Lexile 测评，也与 MetaMetrics 无关。</div>
+
+  <p class="muted" style="margin-top:12px;font-size:12.5px" data-i18n="a11y.note">本工具采用无障碍友好的交互设计，尽量支持键盘操作、清晰标签和非颜色提示。</p>
+
+  <div class="btn-row">
+    <button class="btn" onclick="go('profile')" data-i18n="land.cta">开始，没有压力 →</button>
+    <span class="muted" data-i18n="land.cta.sub">凭直觉作答，约 8–10 分钟</span>
+  </div>
+</section>
+
+<!-- PAGE 2: PROFILE -->
+<section class="page" id="p-profile" role="region" aria-labelledby="h-profile">
+  <h1 id="h-profile" tabindex="-1" data-i18n="prof.h1">先聊聊你的英语背景</h1>
+  <p class="lead" data-i18n-html="prof.lead">这些信息帮助我们更好地理解你的阅读习惯，<b>没有标准答案</b>，怎么真实怎么填。</p>
+
+  <div class="card">
+    <div class="grid2">
+      <div>
+        <label class="fld" id="lbl-year" for="f-year" data-i18n="prof.year">年级</label>
+        <select id="f-year"></select>
+      </div>
+      <div>
+        <label class="fld" id="lbl-major" for="f-major" data-i18n="prof.major">专业方向</label>
+        <select id="f-major"></select>
+      </div>
+    </div>
+
+    <label class="fld" id="lbl-bg" data-i18n="prof.bg">英语学习背景（可多选）</label>
+    <div class="chipset" id="f-bg" role="group" aria-labelledby="lbl-bg"></div>
+
+    <label class="fld" id="lbl-test" data-i18n="prof.test">最近的英语考试经历（可多选）</label>
+    <div class="chipset" id="f-test" role="group" aria-labelledby="lbl-test"></div>
+
+    <label class="fld" id="lbl-goal" data-i18n="prof.goal">你的阅读目标（可多选）</label>
+    <div class="chipset" id="f-goal" role="group" aria-labelledby="lbl-goal"></div>
+
+    <label class="fld" id="lbl-diff" data-i18n="prof.diff">阅读时主要的困难（可多选）</label>
+    <div class="chipset" id="f-diff" role="group" aria-labelledby="lbl-diff"></div>
+
+    <label class="fld" id="lbl-note" for="f-note" data-i18n="prof.note">还想补充的（可选）</label>
+    <textarea id="f-note" aria-labelledby="lbl-note"></textarea>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn ghost" onclick="go('landing')" data-i18n="btn.back">← 返回</button>
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('vocab')" data-i18n="prof.next">下一步：词汇自评 →</button>
+  </div>
+</section>
+
+<!-- PAGE 3: VOCAB -->
+<section class="page" id="p-vocab" role="region" aria-labelledby="h-vocab">
+  <h1 id="h-vocab" tabindex="-1" data-i18n="vocab.h1">词汇自评</h1>
+  <p class="lead" data-i18n-html="vocab.lead">下面的单词来自不同难度。<b>凭第一感觉</b>选最接近你情况的一项——不确定也没关系，「猜」和「不认识」同样有用。</p>
+
+  <div class="vbar"><i id="vfill"></i></div>
+  <p class="muted" id="vcount" role="status" aria-live="polite" style="margin-top:0"></p>
+
+  <div class="card" id="vcard">
+    <div class="vhead">
+      <div class="word" id="vword">—</div>
+      <span class="lvtag" id="vlvl"></span>
+    </div>
+    <p class="muted" id="vhint" data-i18n="vocab.hint" style="margin:4px 0 0">提示：先别看中文，凭印象判断。</p>
+    <div class="opts" id="vopts" role="radiogroup" aria-labelledby="vword"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn ghost" id="vprev" onclick="vPrev()" data-i18n="vocab.prev">← 上一个</button>
+    <div class="spacer"></div>
+    <button class="btn" id="vnext" onclick="vNext()" disabled></button>
+  </div>
+</section>
+
+<!-- PAGE 4: RESULTS -->
+<section class="page" id="p-result" role="region" aria-labelledby="h-result">
+  <h1 id="h-result" tabindex="-1" data-i18n="res.h1">你的阅读区间</h1>
+  <p class="lead" data-i18n-html="res.lead">这是给你的<b>参考起点</b>，不是定论。看看哪一区间最适合现在的你。</p>
+  <div id="r-live" class="sr-only" role="status" aria-live="polite"></div>
+
+  <div class="card">
+    <div style="display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap">
+      <div>
+        <div class="lvl-sub" data-i18n="res.lexlabel">可读性参考水平</div>
+        <div class="big-level" id="r-lexile">—</div>
+      </div>
+      <div style="padding-bottom:6px">
+        <div class="lvl-sub" data-i18n="res.bandlabel">对应分级</div>
+        <div style="font-size:22px;font-weight:700;color:var(--brand-d)" id="r-band">—</div>
+      </div>
+      <div style="padding-bottom:6px;max-width:340px">
+        <p class="muted" id="r-summary" style="margin:0"></p>
+      </div>
+    </div>
+
+    <h3 style="margin-top:26px" data-i18n="res.zones.t">你的四个阅读区间</h3>
+    <div class="zonebar" id="r-zonebar"></div>
+    <div class="znum-line" id="r-zonenums"></div>
+    <p class="muted" id="r-zonenote" style="margin-top:8px"></p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h3 data-i18n="res.bars.t">📊 各难度掌握度</h3>
+      <div class="barchart" id="r-bars"></div>
+      <div class="barlabels" id="r-barlabels"></div>
+    </div>
+    <div class="card">
+      <h3 data-i18n="res.sg.t">🧭 词汇优势与缺口</h3>
+      <p class="muted" style="margin-top:0" data-i18n="res.strength">优势</p>
+      <div class="tags" id="r-strength"></div>
+      <p class="muted" style="margin-top:14px" data-i18n="res.gap">可以补一补</p>
+      <div class="tags" id="r-gap"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 data-i18n="res.strat.t">💡 推荐的阅读策略</h3>
+    <div id="r-strategy"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn ghost" onclick="go('vocab')" data-i18n="res.redo">← 重做自评</button>
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('textfit')" data-i18n="res.next">下一步：文本适配检查 →</button>
+  </div>
+</section>
+
+<!-- PAGE 4.5: TEXT FIT CHECKER -->
+<section class="page" id="p-textfit" role="region" aria-labelledby="h-textfit">
+  <h1 id="h-textfit" tabindex="-1" data-i18n="tf.h1">文本适配检查</h1>
+  <p class="lead" data-i18n-html="tf.lead">把你想读的英文段落粘贴进来，或选择一个示例文本，看看它和你的可读性参考水平是否适配。这一步是可选的，你也可以直接跳过。</p>
+
+  <div class="note" data-i18n="tf.note">原型说明：这里的文本分析使用简单规则模拟 AI 辅助阅读支持，并不是经过验证的正式可读性测评。</div>
+
+  <div class="card">
+    <label class="fld" for="tf-input" data-i18n="tf.paste">粘贴英文文本（可选）</label>
+    <textarea id="tf-input" placeholder=""></textarea>
+    <p class="muted" style="margin:16px 0 6px" id="lbl-tf-samples" data-i18n="tf.samplehint">或使用示例文本：</p>
+    <div class="btn-row" style="margin-top:0" role="group" aria-labelledby="lbl-tf-samples">
+      <button class="btn ghost sm" onclick="tfSample('easy')" data-i18n="tf.sampleEasy">使用简单示例</button>
+      <button class="btn ghost sm" onclick="tfSample('medium')" data-i18n="tf.sampleMedium">使用中等示例</button>
+      <button class="btn ghost sm" onclick="tfSample('academic')" data-i18n="tf.sampleAcademic">使用学术示例</button>
+    </div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn" onclick="runTextFit()" data-i18n="tf.check">检查文本适配度</button>
+      <button class="btn ghost" onclick="tfClear()" data-i18n="tf.clear">清空</button>
+    </div>
+  </div>
+
+  <div id="tf-live" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="tf-result" style="display:none"></div>
+
+  <div class="btn-row">
+    <button class="btn ghost" onclick="go('result')" data-i18n="tf.back">← 返回结果</button>
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('recommend')" data-i18n="tf.next">跳过 / 继续看推荐 →</button>
+  </div>
+</section>
+
+<!-- PAGE 5: RECOMMENDATIONS -->
+<section class="page" id="p-recommend" role="region" aria-labelledby="h-recommend">
+  <h1 id="h-recommend" tabindex="-1" data-i18n="rec.h1">适合你的阅读材料</h1>
+  <p class="lead" id="rec-lead"></p>
+  <div id="rec-tfnote" class="note" style="display:none"></div>
+  <div id="rec-list"></div>
+
+  <div class="btn-row">
+    <button class="btn ghost" onclick="go('textfit')" data-i18n="rec.back">← 返回文本检查</button>
+    <div class="spacer"></div>
+    <button class="btn" onclick="go('feedback')" data-i18n="rec.next">读完了，去反馈 →</button>
+  </div>
+</section>
+
+<!-- PAGE 6: FEEDBACK -->
+<section class="page" id="p-feedback" role="region" aria-labelledby="h-feedback">
+  <h1 id="h-feedback" tabindex="-1" data-i18n="fb.h1">读完之后，感觉如何？</h1>
+  <p class="lead" data-i18n-html="fb.lead">挑一篇推荐材料读一小段，然后告诉我们你的真实感受。<b>没有对错</b>，这只是帮系统更懂你。</p>
+
+  <div class="card">
+    <div class="srow">
+      <div class="lab"><span id="lbl-fbdiff" data-i18n="fb.q1">① 整体难度感觉</span><b id="fb-d-v"></b></div>
+      <input type="range" id="fb-diff" min="1" max="5" value="3" aria-labelledby="lbl-fbdiff" oninput="fbUpdate()">
+      <div class="scale" id="fb-diff-scale" aria-hidden="true"></div>
+    </div>
+    <div class="srow">
+      <div class="lab"><span id="lbl-fbunder" data-i18n="fb.q2">② 大概看懂了多少</span><b id="fb-u-v">70%</b></div>
+      <input type="range" id="fb-under" min="0" max="100" value="70" step="5" aria-labelledby="lbl-fbunder" oninput="fbUpdate()">
+      <div class="scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+    </div>
+    <div class="srow">
+      <div class="lab"><span id="lbl-fbwords" data-i18n="fb.q3">③ 每百词里大约几个生词</span><b id="fb-w-v"></b></div>
+      <input type="range" id="fb-words" min="0" max="25" value="5" aria-labelledby="lbl-fbwords" oninput="fbUpdate()">
+      <div class="scale" id="fb-words-scale" aria-hidden="true"></div>
+    </div>
+    <div class="srow">
+      <div class="lab"><span id="lbl-fbconf" data-i18n="fb.q4">④ 读完的信心</span><b id="fb-c-v"></b></div>
+      <input type="range" id="fb-conf" min="1" max="5" value="3" aria-labelledby="lbl-fbconf" oninput="fbUpdate()">
+      <div class="scale" id="fb-conf-scale" aria-hidden="true"></div>
+    </div>
+    <label class="fld" id="lbl-will" data-i18n="fb.q5">⑤ 愿意继续读同难度的材料吗？</label>
+    <div class="chipset" id="fb-will" role="radiogroup" aria-labelledby="lbl-will"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn ghost" onclick="go('recommend')" data-i18n="fb.back">← 返回推荐</button>
+    <div class="spacer"></div>
+    <button class="btn" onclick="doAdjust()" data-i18n="fb.submit">提交反馈，动态调整 →</button>
+  </div>
+</section>
+
+<!-- PAGE 7: ADJUST -->
+<section class="page" id="p-adjust" role="region" aria-labelledby="h-adjust">
+  <h1 id="h-adjust" tabindex="-1" data-i18n="adj.h1">已根据你的反馈调整</h1>
+  <p class="lead" data-i18n-html="adj.lead">阅读水平本来就是动态变化的。我们根据你刚才的感受，<b>微调了推荐难度</b>。</p>
+
+  <div class="adjust-banner" id="adj-banner" role="status" aria-live="polite"></div>
+
+  <div class="card">
+    <h3 data-i18n="adj.detail.t">调整说明</h3>
+    <div id="adj-detail"></div>
+    <div class="row-meter" style="margin-top:18px">
+      <span class="nm" id="adj-old-label" data-i18n="adj.old">调整前</span>
+      <div class="meter"><i id="adj-bar-old" style="background:var(--ink-soft)"></i></div>
+      <span class="pc" id="adj-old-v"></span>
+    </div>
+    <div class="row-meter">
+      <span class="nm" id="adj-new-label" data-i18n="adj.new">调整后</span>
+      <div class="meter"><i id="adj-bar-new" style="background:var(--brand)"></i></div>
+      <span class="pc" id="adj-new-v"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 data-i18n="adj.next.t">接下来建议</h3>
+    <div id="adj-next"></div>
+  </div>
+
+  <div class="note" data-i18n="adj.encourage">记住：这些数字只是路标，不是终点线。坚持读、读得开心，水平自然会涨。🌿</div>
+
+  <div class="btn-row">
+    <button class="btn" onclick="go('recommend')" data-i18n="adj.toRec">查看更新后的推荐 →</button>
+    <button class="btn ghost" onclick="restart()" data-i18n="adj.restart">从头再来一次</button>
+  </div>
+</section>
+
+<!-- DESIGN RATIONALE (reviewer-facing, outside the timed flow) -->
+<section class="page" id="p-about" role="region" aria-labelledby="h-about">
+  <h1 id="h-about" tabindex="-1" data-i18n="about.h1">设计说明（基于设计的研究视角）</h1>
+  <p class="lead" data-i18n-html="about.intro">本原型按基于设计的研究的思路开发。</p>
+  <div class="card">
+    <h3 data-i18n="about.problem.t">设计问题</h3>
+    <p class="muted" data-i18n="about.problem">设计问题说明。</p>
+    <h3 style="margin-top:18px" data-i18n="about.princ.t">设计原则（初步）</h3>
+    <div class="muted" data-i18n-html="about.princ"></div>
+    <h3 style="margin-top:18px" data-i18n="about.iter.t">迭代过程</h3>
+    <div class="muted" data-i18n-html="about.iter"></div>
+  </div>
+  <div class="note" data-i18n="about.disclaimer">说明：本原型为设计演示。</div>
+  <div class="btn-row">
+    <button class="btn ghost" onclick="aboutBack()" data-i18n="about.back">← 返回</button>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  <span data-i18n-html="footer">AI 辅助英语阅读适配助手 · 原型演示（Prototype）。本工具采用 <b>readability-informed（可读性参考）</b>估算方法，结果仅供选材参考；<b>并非官方 Lexile® 测评，也与 MetaMetrics 公司无关联</b>。</span>
+  <br><button type="button" class="linklike" onclick="showAbout()" data-i18n="footer.aboutlink">设计说明（面向教育者 / 评审）</button>
+</footer>
+
+<script>
+/* ================= i18n dictionary ================= */
+const I18N = {
+ zh:{
+  "brand":"AI 辅助英语阅读适配助手",
+  "btn.back":"← 返回",
+  "nav.landing":"介绍","nav.profile":"背景","nav.vocab":"词汇自评","nav.result":"结果",
+  "nav.textfit":"文本适配","nav.recommend":"阅读推荐","nav.feedback":"读后反馈","nav.adjust":"动态调整",
+  "a11y.note":"本工具采用无障碍友好的交互设计，尽量支持键盘操作、清晰标签和非颜色提示。",
+  "a11y.resultLive":"你的可读性参考水平约为 {L}，对应{band}。",
+  "a11y.tfLive":"文本估计难度：{diff}；与你的适配度：{fit}。",
+  "land.pill":"可读性参考 · 阅读适配工具",
+  "land.h1":"找到适合你的英语阅读难度，<br>从「读得下去」开始。",
+  "land.lead":"这不是一场考试，也不是正式测评，没有分数排名，更不会有人评判你。它只是帮助你了解当前英语阅读舒适度的小工具，让你知道<b>从哪一类材料开始读最合适</b>。",
+  "land.what.t":"🌱 这是什么",
+  "land.what.b":"通过一份简短的背景问卷和词汇自评，我们会给出一个「可读性参考水平」，并推荐适合你的分级阅读材料。你还能粘贴一段英文做「文本适配检查」，读完后反馈感受，系统会动态帮你调整。",
+  "land.not.t":"🤝 这不是什么",
+  "land.not.b":"不是正式 Lexile® 测评，不是英语等级考试，也不是用来给你「贴标签」的。所有结果都只是给你的参考起点，你随时可以往上或往下调整。",
+  "land.steps.t":"大约需要这几步",
+  "land.steps.b":"① 填写学习背景 → ② 词汇自评 → ③ 查看可读性参考水平与阅读区间 → ④ 文本适配检查（可选）→ ⑤ 获取阅读推荐 → ⑥ 读后反馈 → ⑦ 动态调整。全程约 8–10 分钟，凭直觉作答即可。",
+  "land.note":"温馨提示：本工具为<b>原型演示（prototype）</b>，使用 readability-informed（可读性参考）方法估算阅读区间，全程约 8–10 分钟。它<b>不是考试，也不是正式测评</b>，只是帮你挑选合适的英文阅读材料；并非官方 Lexile 测评，也与 MetaMetrics 无关。",
+  "land.cta":"开始，没有压力 →","land.cta.sub":"凭直觉作答，约 8–10 分钟",
+  "prof.h1":"先聊聊你的英语背景",
+  "prof.lead":"这些信息帮助我们更好地理解你的阅读习惯，<b>没有标准答案</b>，怎么真实怎么填。",
+  "prof.year":"年级","prof.major":"专业方向",
+  "prof.bg":"英语学习背景（可多选）","prof.test":"最近的英语考试经历（可多选）",
+  "prof.goal":"你的阅读目标（可多选）","prof.diff":"阅读时主要的困难（可多选）",
+  "prof.note":"还想补充的（可选）","prof.next":"下一步：词汇自评 →",
+  "prof.placeholder":"例如：我能看懂句子但记不住内容…",
+  "prof.select":"请选择",
+  "vocab.h1":"词汇自评",
+  "vocab.lead":"下面的单词来自不同难度。<b>凭第一感觉</b>选最接近你情况的一项——不确定也没关系，「猜」和「不认识」同样有用。",
+  "vocab.hint":"提示：先别看中文，凭印象判断。",
+  "vocab.prev":"← 上一个","vocab.next":"下一个 →","vocab.toResult":"看结果 →",
+  "vocab.count":"第 {i} / {n} 个","vocab.diff":"难度 {name}",
+  "res.h1":"你的阅读区间",
+  "res.lead":"这是给你的<b>参考起点</b>，不是定论。看看哪一区间最适合现在的你。",
+  "res.lexlabel":"可读性参考水平","res.bandlabel":"对应分级",
+  "res.bandsuffix":"级",
+  "res.summary":"你大致能轻松读懂参考指数 {a} 左右的材料，从 {L} 前后开始就会有「够得着的挑战」。这是个不错的起点。",
+  "res.zones.t":"你的四个阅读区间",
+  "res.zonenote":"阅读理想状态是大部分时间待在<b style=\"color:var(--growth)\">成长区</b>：略有挑战但读得下去，进步最快。偶尔进<b style=\"color:var(--challenge)\">挑战区</b>练一练，累了就回<b style=\"color:var(--comfort)\">舒适区</b>充电。",
+  "res.bars.t":"📊 各难度掌握度","res.sg.t":"🧭 词汇优势与缺口",
+  "res.strength":"优势","res.gap":"可以补一补",
+  "res.strength.none":"继续积累中，每个人都从这里开始 🙂",
+  "res.gap.none":"目前没有明显缺口，保持就好。",
+  "res.strat.t":"💡 推荐的阅读策略","res.redo":"← 重做自评","res.next":"下一步：文本适配检查 →",
+  "strat.base":"从<b>成长区（参考指数约 {a}–{b}）</b>的材料读起，目标是每页生词不超过 5–8 个，能基本读懂情节或大意。",
+  "strat.生词多":"生词多时<b>先不要每个都查</b>，圈出影响理解的关键词再查，其余靠上下文。",
+  "strat.长句":"遇到长难句，先找<b>主谓宾主干</b>，把修饰成分暂时「折叠」，读懂骨架再补细节。",
+  "strat.速度慢":"用<b>限时阅读</b>：给一段设定时间，逼自己往前读，读完再回看，速度会自然提升。",
+  "strat.走神":"每读完一段用一句话<b>复述大意</b>，给自己一个「读完即反馈」的小目标。",
+  "strat.抓不住":"读前先看标题和首尾段<b>预测主旨</b>，带着问题读，更容易抓住主线。",
+  "strat.last":"坚持<b>同难度多读几篇</b>再上探，让大脑对这个水平的句式形成肌肉记忆。",
+  "rec.h1":"适合你的阅读材料",
+  "rec.lead.base":"下面按难度排列，标记「最适合」的就是你的成长区起点。可以从那里开始，再慢慢上探。",
+  "rec.lead.upd":"已根据你的读后反馈更新：当前推荐起点约为参考指数 <b>{L}</b>。标记「最适合」的是你的成长区。",
+  "rec.bestfit":"最适合","rec.fit":"适配度","rec.range":"难度区间约 {lo}–{hi}",
+  "rec.tip.hard":"（目前偏难，可作为进阶目标）","rec.tip.easy":"（对你可能偏易，适合放松或提速）","rec.tip.ok":"（难度适配，推荐尝试）",
+  "rec.back":"← 返回文本检查","rec.next":"读完了，去反馈 →",
+  "rec.tf.tooEasy":"📄 你检查的文本偏简单，适合做流利度练习；下次可以挑战更高难度的文本。",
+  "rec.tf.suitable":"📄 你刚才检查的文本难度合适，可以直接作为「成长区」精读材料。",
+  "rec.tf.challenging":"📄 你检查的文本有一定挑战，可作为进阶目标，配合下面的材料循序渐进。",
+  "rec.tf.tooDifficult":"📄 你检查的文本偏难，建议先从下面更简单的材料读起，再回到它。",
+  "tf.h1":"文本适配检查",
+  "tf.lead":"把你想读的英文段落粘贴进来，或选择一个示例文本，看看它和你的可读性参考水平是否适配。这一步是<b>可选的</b>，你也可以直接跳过。",
+  "tf.note":"原型说明：这里的文本分析使用简单规则模拟 AI 辅助阅读支持，并不是经过验证的正式可读性测评。",
+  "tf.paste":"粘贴英文文本（可选）",
+  "tf.placeholder":"在此粘贴一段英文……（建议至少 20 个单词）",
+  "tf.samplehint":"或使用示例文本：",
+  "tf.sampleEasy":"使用简单示例","tf.sampleMedium":"使用中等示例","tf.sampleAcademic":"使用学术示例",
+  "tf.check":"检查文本适配度","tf.clear":"清空",
+  "tf.back":"← 返回结果","tf.next":"跳过 / 继续看推荐 →",
+  "tf.tooShort":"文本有点短，建议至少粘贴约 20 个英文单词，分析会更可靠。",
+  "tf.result.t":"检查结果",
+  "tf.overview":"文本概览","tf.estdiff":"估计难度","tf.indexlabel":"参考阅读指数","tf.fitlabel":"与你的适配度",
+  "tf.m.words":"词数 {v}","tf.m.sentences":"句数 {v}","tf.m.asl":"平均句长 {v} 词",
+  "tf.m.long":"长词（≥8 字母）{v} 个","tf.m.longpct":"长词比例 {v}%",
+  "tf.fit.tooEasy":"偏简单","tf.fit.suitable":"合适","tf.fit.challenging":"有挑战","tf.fit.tooDifficult":"偏难",
+  "tf.yourlevel":"你的可读性参考水平","tf.textlevel":"文本参考阅读指数",
+  "tf.suggest.t":"阅读建议","tf.nolevel":"完成词汇自评后，这里会显示这段文本与你水平的适配度。",
+  "tf.sg.chunk":"句子偏长：试着把长句拆成意群，先抓主谓主干，再补修饰成分。",
+  "tf.sg.vocab":"长词较多：阅读前先快速预览生词，标出关键术语。",
+  "tf.sg.tooDifficult":"这篇偏难：可以先读一段摘要了解大意，或换一篇更简单的文本。",
+  "tf.sg.challenging":"有点挑战：先略读了解结构，再分段精读，遇到卡点不必逐词查。",
+  "tf.sg.suitable":"难度合适：很适合作为「成长区」精读材料，边读边积累生词。",
+  "tf.sg.tooEasy":"比较轻松：可以用来做快速阅读、培养语感和信心，再挑战更难的文本。",
+  "fb.h1":"读完之后，感觉如何？",
+  "fb.lead":"挑一篇推荐材料读一小段，然后告诉我们你的真实感受。<b>没有对错</b>，这只是帮系统更懂你。",
+  "fb.q1":"① 整体难度感觉","fb.q2":"② 大概看懂了多少","fb.q3":"③ 每百词里大约几个生词",
+  "fb.q4":"④ 读完的信心","fb.q5":"⑤ 愿意继续读同难度的材料吗？",
+  "fb.words.unit":"{n} 个",
+  "fb.back":"← 返回推荐","fb.submit":"提交反馈，动态调整 →",
+  "adj.h1":"已根据你的反馈调整",
+  "adj.lead":"阅读水平本来就是动态变化的。我们根据你刚才的感受，<b>微调了推荐难度</b>。",
+  "adj.up":"太棒了，给你<b>升一档</b>：推荐难度 {old} → <b>{new}</b>",
+  "adj.keep":"这个难度很适合你，<b>先保持 {new}</b>，多读几篇巩固一下",
+  "adj.down":"没问题，<b>稳一稳</b>：推荐难度 {old} → <b>{new}</b>，先把基础读扎实",
+  "adj.detail.t":"调整说明","adj.detail.intro":"综合你的反馈：",
+  "adj.r.diff":"难度感觉：{v}","adj.r.under":"理解度：{v}%","adj.r.words":"每百词生词：约 {v} 个",
+  "adj.r.conf":"读完信心：{v}","adj.r.will":"继续意愿：{v}",
+  "adj.old":"调整前","adj.new":"调整后",
+  "adj.next.t":"接下来建议",
+  "adj.next.up.1":"回到「阅读推荐」，新的「最适合」会自动上移，试试更上一档的材料类型。",
+  "adj.next.up.2":"如果新难度突然吃力，随时回来再反馈一次，我们会帮你回调。",
+  "adj.next.down.1":"先在更舒适的难度多读几篇，建立「我能读完」的正反馈。",
+  "adj.next.down.2":"把反复出现、影响理解的生词整理成小清单，读几篇后再上探。",
+  "adj.next.keep.1":"这个难度的不同题材都读一读（新闻 / 故事 / 科普），让语感更稳。",
+  "adj.next.keep.2":"连续 3–4 篇都觉得「刚好偏易」时，再来反馈一次升档。",
+  "adj.encourage":"记住：这些数字只是路标，不是终点线。坚持读、读得开心，水平自然会涨。🌿",
+  "adj.toRec":"查看更新后的推荐 →","adj.restart":"从头再来一次",
+  "footer.aboutlink":"设计说明（面向教育者 / 评审）",
+  "about.h1":"设计说明（基于设计的研究视角）",
+  "about.intro":"本原型按<b>基于设计的研究（Design-Based Research, DBR）</b>的思路开发：它既是一个可用的学习支持工具，也是一次有理论依据、可迭代、并尝试产出设计原则的设计探究。以下简述设计问题、设计原则与迭代过程；完整论证见配套《设计说明文档》。",
+  "about.problem.t":"设计问题",
+  "about.problem":"中国大学 EFL 学习者常因选材过难而中断英文阅读，且缺少低压力、母语友好、能自助定位「读得下去」难度的工具。本设计尝试回答：如何用轻量、无障碍的交互，帮助学习者找到并维持在「略有挑战但读得下去」的阅读区间。",
+  "about.princ.t":"设计原则（初步）",
+  "about.princ":"<ul style='margin:6px 0;padding-left:20px'><li><b>锚定 ZPD / 可理解输入（i+1）</b>：把推荐对准「略有挑战但读得下去」的成长区。</li><li><b>形成性而非评判性</b>：用「参考指数 / 区间」替代分数与等级，降低情感过滤（affective filter）。</li><li><b>学习者能动性</b>：允许粘贴真实文本做适配检查，把工具接入学习者自己的阅读目标。</li><li><b>可达性即学习设计</b>：按 UDL 提供键盘、屏幕阅读器、非颜色提示等多种通道。</li></ul>",
+  "about.iter.t":"迭代过程（真实开发日志）",
+  "about.iter":"<ul style='margin:6px 0;padding-left:20px'><li>循环 1 · 核心定位 MVP：以 ZPD 区间模型为骨架。</li><li>循环 2 · 双语化：为母语为中文的学习者提供社会文化可达性。</li><li>循环 3 · 文本适配检查：引入学习者能动性与真实文本。</li><li>循环 4 · 去 Lexile 化与措辞诚实：改用「可读性参考」，明确非正式测评。</li><li>循环 5 · 无障碍 / UDL 改造：键盘操作、ARIA、减少动效、非颜色提示。</li></ul>",
+  "about.disclaimer":"说明：本原型为设计演示，其可读性估算为启发式规则、未经经验验证；后续 DBR 循环将与学习者与教师共同评估并迭代。",
+  "about.back":"← 返回",
+  "footer":"AI 辅助英语阅读适配助手 · 原型演示（Prototype）。本工具采用 <b>readability-informed（可读性参考）</b>估算方法，结果仅供选材参考；<b>并非官方 Lexile® 测评，也与 MetaMetrics 公司无关联</b>。"
+ },
+ en:{
+  "brand":"AI-Assisted Reading Fit Assistant",
+  "btn.back":"← Back",
+  "nav.landing":"Intro","nav.profile":"Profile","nav.vocab":"Vocabulary","nav.result":"Results",
+  "nav.textfit":"Text Fit","nav.recommend":"Reading","nav.feedback":"Feedback","nav.adjust":"Adjust",
+  "a11y.note":"This tool uses accessibility-aware interaction design, including keyboard-friendly controls, clear labels, and non-color cues where possible.",
+  "a11y.resultLive":"Your readability-informed reference level is about {L}, band {band}.",
+  "a11y.tfLive":"Estimated text difficulty: {diff}; fit with your level: {fit}.",
+  "land.pill":"Readability-informed · reading fit tool",
+  "land.h1":"Find the English reading level that fits you,<br>and start where you can actually keep going.",
+  "land.lead":"This is not an exam or a formal assessment. No scores, no ranking, and no one judging you. It is a small tool to help you understand your current English reading comfort, so you know <b>which kind of material is the best place to start</b>.",
+  "land.what.t":"🌱 What this is",
+  "land.what.b":"Through a short background survey and a vocabulary self-check, we estimate a readability-informed reference level and recommend graded reading material. You can also paste an English passage for a Text Fit Check, and after reading, share how it felt so the tool adjusts.",
+  "land.not.t":"🤝 What this is not",
+  "land.not.b":"Not an official Lexile® test, not an English proficiency exam, and not a way to label you. Every result is just a reference starting point that you can move up or down at any time.",
+  "land.steps.t":"Roughly these steps",
+  "land.steps.b":"① Background → ② Vocabulary self-check → ③ See your readability-informed level & zones → ④ Text Fit Checker (optional) → ⑤ Reading recommendations → ⑥ Post-reading feedback → ⑦ Dynamic adjustment. About 8–10 minutes; just answer by instinct.",
+  "land.note":"Note: this is a <b>prototype</b> that estimates reading zones using a readability-informed method and takes about 8–10 minutes. It is <b>not an exam or a formal assessment</b> — it only helps you choose suitable English reading material. It is not an official Lexile assessment and is not affiliated with MetaMetrics.",
+  "land.cta":"Start — no pressure →","land.cta.sub":"Answer by instinct, about 8–10 min",
+  "prof.h1":"First, a little about your English",
+  "prof.lead":"This helps us understand your reading habits. <b>There are no right answers</b> — just be honest.",
+  "prof.year":"Year of study","prof.major":"Major / field",
+  "prof.bg":"English learning background (multi-select)","prof.test":"Recent English test experience (multi-select)",
+  "prof.goal":"Your reading goals (multi-select)","prof.diff":"Main reading difficulties (multi-select)",
+  "prof.note":"Anything to add (optional)","prof.next":"Next: vocabulary self-check →",
+  "prof.placeholder":"e.g. I can understand the sentences but cannot remember the content…",
+  "prof.select":"Please choose",
+  "vocab.h1":"Vocabulary self-check",
+  "vocab.lead":"These words come from different difficulty levels. <b>Go with your first instinct</b> and pick what fits you best — it is fine to be unsure; \"guess\" and \"do not know\" are just as useful.",
+  "vocab.hint":"Tip: judge from impression, without looking anything up.",
+  "vocab.prev":"← Previous","vocab.next":"Next →","vocab.toResult":"See results →",
+  "vocab.count":"Word {i} / {n}","vocab.diff":"Level: {name}",
+  "res.h1":"Your reading zones",
+  "res.lead":"This is a <b>reference starting point</b>, not a verdict. See which zone fits you best right now.",
+  "res.lexlabel":"Readability-informed reference level","res.bandlabel":"Matching band",
+  "res.bandsuffix":"",
+  "res.summary":"You can comfortably read material around index {a}, and from about {L} you will hit a \"reachable challenge.\" That is a good place to start.",
+  "res.zones.t":"Your four reading zones",
+  "res.zonenote":"Ideally you spend most of your time in the <b style=\"color:var(--growth)\">Growth zone</b>: slightly challenging but still readable — where you improve fastest. Dip into the <b style=\"color:var(--challenge)\">Challenge zone</b> now and then, and return to the <b style=\"color:var(--comfort)\">Comfort zone</b> to recharge.",
+  "res.bars.t":"📊 Mastery by level","res.sg.t":"🧭 Strengths & gaps",
+  "res.strength":"Strengths","res.gap":"Worth shoring up",
+  "res.strength.none":"Still building up — everyone starts here 🙂",
+  "res.gap.none":"No obvious gaps right now. Keep it up.",
+  "res.strat.t":"💡 Recommended reading strategy","res.redo":"← Redo self-check","res.next":"Next: Text Fit Check →",
+  "strat.base":"Start from <b>Growth-zone material (index about {a}–{b})</b>, aiming for no more than 5–8 unknown words per page while still following the plot or main idea.",
+  "strat.生词多":"When there are many unknown words, <b>do not look up every one</b> — circle the words that block understanding, look those up, and infer the rest from context.",
+  "strat.长句":"For long, complex sentences, find the <b>subject-verb-object backbone</b> first, mentally \"fold away\" the modifiers, then add the details back.",
+  "strat.速度慢":"Try <b>timed reading</b>: set a time for a passage and push forward, then review afterwards. Speed improves naturally.",
+  "strat.走神":"After each paragraph, <b>restate the gist in one sentence</b> to give yourself a quick \"read-and-report\" goal.",
+  "strat.抓不住":"Before reading, scan the title and first/last paragraphs to <b>predict the main idea</b>, then read with a question in mind.",
+  "strat.last":"Read <b>several pieces at the same level</b> before moving up, so your brain builds muscle memory for these sentence patterns.",
+  "rec.h1":"Reading material that fits you",
+  "rec.lead.base":"Listed by difficulty below. The one marked \"Best fit\" is your Growth-zone starting point — begin there, then move up gradually.",
+  "rec.lead.upd":"Updated from your post-reading feedback: current starting point is about index <b>{L}</b>. The item marked \"Best fit\" is your Growth zone.",
+  "rec.bestfit":"Best fit","rec.fit":"Fit","rec.range":"Difficulty about {lo}–{hi}",
+  "rec.tip.hard":"(currently a stretch — a good next-step goal)","rec.tip.easy":"(may be easy for you — good for relaxed or speed reading)","rec.tip.ok":"(well matched — recommended)",
+  "rec.back":"← Back to text check","rec.next":"Done reading — give feedback →",
+  "rec.tf.tooEasy":"📄 The text you checked is easy — good for fluency practice; next time, try a higher-level text.",
+  "rec.tf.suitable":"📄 The text you just checked is a good fit — you can use it as Growth-zone reading.",
+  "rec.tf.challenging":"📄 The text you checked is challenging — a good stretch goal; build up gradually with the materials below.",
+  "rec.tf.tooDifficult":"📄 The text you checked is hard — start with the easier materials below first, then return to it.",
+  "tf.h1":"Text Fit Checker",
+  "tf.lead":"Paste an English passage you want to read, or choose a sample text, to see whether it fits your readability-informed reference level. This step is <b>optional</b> — you can also skip it.",
+  "tf.note":"Prototype note: this text analysis uses simple heuristic rules to simulate AI-assisted reading support. It is not a validated readability assessment.",
+  "tf.paste":"Paste English text (optional)",
+  "tf.placeholder":"Paste an English passage here… (about 20+ words works best)",
+  "tf.samplehint":"Or use a sample text:",
+  "tf.sampleEasy":"Use easy sample","tf.sampleMedium":"Use medium sample","tf.sampleAcademic":"Use academic sample",
+  "tf.check":"Check text fit","tf.clear":"Clear",
+  "tf.back":"← Back to results","tf.next":"Skip / continue to recommendations →",
+  "tf.tooShort":"That text is a bit short — paste at least ~20 English words for a more reliable analysis.",
+  "tf.result.t":"Result",
+  "tf.overview":"Text overview","tf.estdiff":"Estimated difficulty","tf.indexlabel":"readability-informed reading index","tf.fitlabel":"Fit with your level",
+  "tf.m.words":"{v} words","tf.m.sentences":"{v} sentences","tf.m.asl":"avg sentence {v} words",
+  "tf.m.long":"long words (8+ letters): {v}","tf.m.longpct":"long-word ratio {v}%",
+  "tf.fit.tooEasy":"Too easy","tf.fit.suitable":"Suitable","tf.fit.challenging":"Challenging","tf.fit.tooDifficult":"Too difficult",
+  "tf.yourlevel":"Your reference level","tf.textlevel":"Text reading index",
+  "tf.suggest.t":"Reading suggestions","tf.nolevel":"Finish the vocabulary self-check to see how this text fits your level.",
+  "tf.sg.chunk":"Sentences are long: break them into chunks — find the main clause first, then add the details.",
+  "tf.sg.vocab":"Many long words: preview key vocabulary before reading and mark important terms.",
+  "tf.sg.tooDifficult":"This is hard: read a short summary first to get the gist, or choose an easier text.",
+  "tf.sg.challenging":"A bit challenging: skim for structure first, then read closely in sections.",
+  "tf.sg.suitable":"Good fit: ideal as Growth-zone reading — read closely and collect new words.",
+  "tf.sg.tooEasy":"Fairly easy: use it for speed reading and building confidence, then try a harder text.",
+  "fb.h1":"How did it feel after reading?",
+  "fb.lead":"Read a short section of a recommended piece, then tell us how it really felt. <b>There is no right or wrong</b> — this just helps the tool understand you.",
+  "fb.q1":"① Overall difficulty","fb.q2":"② Roughly how much you understood","fb.q3":"③ Unknown words per 100 words",
+  "fb.q4":"④ Confidence after reading","fb.q5":"⑤ Willing to keep reading at this level?",
+  "fb.words.unit":"{n} words",
+  "fb.back":"← Back to recommendations","fb.submit":"Submit feedback & adjust →",
+  "adj.h1":"Adjusted based on your feedback",
+  "adj.lead":"Reading level is naturally dynamic. Based on how it just felt, we <b>fine-tuned the recommended difficulty</b>.",
+  "adj.up":"Great — <b>moving you up a notch</b>: recommended {old} → <b>{new}</b>",
+  "adj.keep":"This level suits you well — <b>stay at {new}</b> for now and read a few more to consolidate.",
+  "adj.down":"No problem — <b>let us steady things</b>: recommended {old} → <b>{new}</b>, building a solid base first.",
+  "adj.detail.t":"Why this adjustment","adj.detail.intro":"Combining your feedback:",
+  "adj.r.diff":"Difficulty: {v}","adj.r.under":"Understood: {v}%","adj.r.words":"Unknown / 100 words: ~{v}",
+  "adj.r.conf":"Confidence: {v}","adj.r.will":"Willingness: {v}",
+  "adj.old":"Before","adj.new":"After",
+  "adj.next.t":"What to do next",
+  "adj.next.up.1":"Go back to Reading recommendations — the new \"Best fit\" shifts up; try the next material type.",
+  "adj.next.up.2":"If the new level suddenly feels hard, come back and give feedback again and we will ease it back.",
+  "adj.next.down.1":"Read a few pieces at a more comfortable level first, to build a \"I can finish this\" feeling.",
+  "adj.next.down.2":"Collect the recurring words that block understanding into a short list, then move up after a few pieces.",
+  "adj.next.keep.1":"Read different genres at this level (news / stories / popular science) to steady your sense of the language.",
+  "adj.next.keep.2":"Once 3–4 pieces in a row feel \"just slightly easy,\" come back to level up.",
+  "adj.encourage":"Remember: these numbers are signposts, not a finish line. Keep reading, enjoy it, and your level will rise on its own. 🌿",
+  "adj.toRec":"See updated recommendations →","adj.restart":"Start over",
+  "footer.aboutlink":"Design rationale (for educators & reviewers)",
+  "about.h1":"Design rationale (a design-based-research view)",
+  "about.intro":"This prototype was developed in the spirit of <b>Design-Based Research (DBR)</b>: it is at once a usable learning-support tool and a theory-informed, iterative design inquiry that works toward reusable design principles. Below is a brief summary of the design problem, design principles, and iteration log; the full argument is in the companion design-rationale document.",
+  "about.problem.t":"Design problem",
+  "about.problem":"Chinese university EFL learners often abandon English reading when material is too hard, and lack a low-pressure, first-language-friendly way to self-locate a 'keep-going' difficulty level. This design asks: how can a lightweight, accessible interaction help learners find and stay in a 'reachable-challenge' reading zone?",
+  "about.princ.t":"Design principles (tentative)",
+  "about.princ":"<ul style='margin:6px 0;padding-left:20px'><li><b>Anchor to ZPD / comprehensible input (i+1)</b>: target recommendations at a 'reachable-challenge' Growth zone.</li><li><b>Formative, not evaluative</b>: use a 'reference index / zones' instead of scores or grades to lower the affective filter.</li><li><b>Learner agency</b>: let learners paste authentic text for a fit check, connecting the tool to their own reading goals.</li><li><b>Accessibility as learning design</b>: provide keyboard, screen-reader, and non-color channels following UDL.</li></ul>",
+  "about.iter.t":"Iteration log (actual development history)",
+  "about.iter":"<ul style='margin:6px 0;padding-left:20px'><li>Cycle 1 · Core placement MVP: a ZPD zone model as the backbone.</li><li>Cycle 2 · Bilingualization: sociocultural access for L1-Chinese learners.</li><li>Cycle 3 · Text Fit Checker: learner agency and authentic texts.</li><li>Cycle 4 · De-Lexile rewording & measurement honesty: 'readability-informed', clearly not a formal test.</li><li>Cycle 5 · Accessibility / UDL pass: keyboard, ARIA, reduced motion, non-color cues.</li></ul>",
+  "about.disclaimer":"Note: this prototype is a design demonstration; its readability estimate is a heuristic rule set and is not empirically validated. Subsequent DBR cycles will evaluate and iterate with learners and teachers.",
+  "about.back":"← Back",
+  "footer":"AI-Assisted Reading Fit Assistant · Prototype. This tool uses a <b>readability-informed</b> estimation method; results are for material-selection reference only. <b>It is not an official Lexile® assessment and is not affiliated with MetaMetrics.</b>"
+ }
+};
+
+let LANG = "zh";
+const t = (k)=> (I18N[LANG] && I18N[LANG][k]!=null) ? I18N[LANG][k] : (I18N.zh[k]!=null?I18N.zh[k]:k);
+const fmt = (s,o)=> s.replace(/\{(\w+)\}/g,(m,p)=> (o&&o[p]!=null)?o[p]:m);
+const prefersReduced = ()=> window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const BANDS = [
+  {id:1, nm:{zh:"基础",en:"Basic"}, mid:450, color:"#3f8f6b"},
+  {id:2, nm:{zh:"初级",en:"Elementary"}, mid:600, color:"#56a07a"},
+  {id:3, nm:{zh:"中级",en:"Intermediate"}, mid:800, color:"#4a86c5"},
+  {id:4, nm:{zh:"中高级",en:"Upper-intermediate"}, mid:1000, color:"#5b73b8"},
+  {id:5, nm:{zh:"高级",en:"Advanced"}, mid:1200, color:"#d29a3a"},
+  {id:6, nm:{zh:"学术",en:"Academic"}, mid:1400, color:"#b76a6a"},
+];
+const bandName = b => b.nm[LANG]||b.nm.zh;
+
+const WORDS = [
+  {w:"family",b:1},{w:"weather",b:1},{w:"morning",b:1},{w:"friend",b:1},{w:"school",b:1},{w:"happy",b:1},
+  {w:"decide",b:2},{w:"library",b:2},{w:"popular",b:2},{w:"invite",b:2},{w:"repair",b:2},{w:"reduce",b:2},
+  {w:"environment",b:3},{w:"opportunity",b:3},{w:"available",b:3},{w:"influence",b:3},{w:"particular",b:3},{w:"experience",b:3},
+  {w:"significant",b:4},{w:"establish",b:4},{w:"contribute",b:4},{w:"perspective",b:4},{w:"consequence",b:4},{w:"demonstrate",b:4},
+  {w:"ambiguous",b:5},{w:"inevitable",b:5},{w:"coherent",b:5},{w:"advocate",b:5},{w:"empirical",b:5},{w:"nuance",b:5},
+  {w:"ubiquitous",b:6},{w:"dichotomy",b:6},{w:"salient",b:6},{w:"juxtapose",b:6},{w:"ostensibly",b:6},{w:"hegemony",b:6},
+];
+
+const OPTIONS = [
+  {zh:"认识，并能准确解释它的意思", en:"I know it and can explain it accurately", score:1.0},
+  {zh:"见过，大致知道意思", en:"I have seen it and roughly know the meaning", score:0.66},
+  {zh:"需要结合上下文猜", en:"I need context to guess", score:0.33},
+  {zh:"完全不认识", en:"I do not know it", score:0.0},
+];
+
+const ZONE_DEFS = [
+  {key:"comfort", icon:"✓", nm:{zh:"舒适区",en:"Comfort"}, color:"var(--comfort)", desc:{zh:"轻松读懂",en:"reads easily"}},
+  {key:"growth", icon:"↗", nm:{zh:"成长区",en:"Growth"}, color:"var(--growth)", desc:{zh:"略有挑战·进步最快",en:"slight challenge · fastest gains"}},
+  {key:"challenge", icon:"△", nm:{zh:"挑战区",en:"Challenge"}, color:"var(--challenge)", desc:{zh:"需要查词",en:"needs a dictionary"}},
+  {key:"frustration", icon:"✕", nm:{zh:"受挫区",en:"Frustration"}, color:"var(--frustration)", desc:{zh:"暂不建议",en:"not advised yet"}},
+];
+
+const MATERIALS = [
+  {nm:{zh:"简化版新闻",en:"Simplified news"}, lo:400, hi:700,
+   desc:{zh:"News in Levels、VOA Learning English 等。短句、常见词，帮你建立读英文新闻的习惯。",
+         en:"News in Levels, VOA Learning English, etc. Short sentences and common words to build the news-reading habit."}},
+  {nm:{zh:"分级读物",en:"Graded readers"}, lo:500, hi:850,
+   desc:{zh:"牛津书虫、企鹅分级读物等。词汇受控、情节连贯，最适合培养「读得下去」的语感。",
+         en:"Oxford Bookworms, Penguin Readers, etc. Controlled vocabulary and coherent plots — ideal for building reading fluency."}},
+  {nm:{zh:"大众兴趣文章",en:"General interest articles"}, lo:700, hi:1000,
+   desc:{zh:"科普、生活、文化类博客与杂志。话题熟悉，语言地道但不晦涩。",
+         en:"Popular science, lifestyle and culture blogs and magazines. Familiar topics, authentic but not obscure language."}},
+  {nm:{zh:"短篇非虚构",en:"Short nonfiction"}, lo:900, hi:1150,
+   desc:{zh:"The Conversation、科普长文、人物特写。论证较完整，长句开始增多。",
+         en:"The Conversation, longer science features, profiles. Fuller arguments and more long sentences."}},
+  {nm:{zh:"学术入门读物",en:"Academic introductory texts"}, lo:1050, hi:1300,
+   desc:{zh:"教材导论章节、入门级综述。术语和抽象概念增多，需要边读边梳理结构。",
+         en:"Textbook introductions and entry-level reviews. More terminology and abstraction; map the structure as you read."}},
+  {nm:{zh:"引导式学术阅读",en:"Guided academic readings"}, lo:1250, hi:1600,
+   desc:{zh:"配合提纲/导读的学术论文与专著节选。建议带着问题、分段精读。",
+         en:"Academic papers and book excerpts with an outline or guide. Read closely, section by section, with questions in mind."}},
+];
+const matName = m => m.nm[LANG]||m.nm.zh;
+const matDesc = m => m.desc[LANG]||m.desc.zh;
+
+const SELECTS = {
+  year:{zh:["大一","大二","大三","大四","研究生","其他"], en:["Year 1","Year 2","Year 3","Year 4","Postgraduate","Other"]},
+  major:{zh:["人文社科","经管法","理学","工科","医学","艺术体育","其他"],
+         en:["Humanities & Social Sci.","Business / Econ / Law","Natural Sciences","Engineering","Medicine","Arts & Sports","Other"]}
+};
+const CHIPS = {
+  bg:[["应试为主","主要为应试学习","Mainly exam-oriented"],["课外阅读","有课外阅读习惯","Read outside class"],
+      ["影视游戏","看美剧/玩英文游戏","TV shows / games in English"],["海外经历","有海外学习经历","Studied abroad"],
+      ["很久没碰","很久没系统学了","Out of practice"]],
+  test:[["四级","四级 CET-4","CET-4"],["六级","六级 CET-6","CET-6"],["考研","考研英语","Postgrad entrance"],
+        ["雅思托福","雅思/托福","IELTS / TOEFL"],["无","最近没考","None recently"]],
+  goal:[["备考","提升考试阅读","Improve exam reading"],["专业文献","读懂专业文献","Read field literature"],
+        ["兴趣","读感兴趣的内容","Read for interest"],["新闻","看懂英文新闻","Follow English news"],
+        ["流利","培养阅读语感","Build reading fluency"]],
+  diff:[["生词多","生词太多读不下去","Too many unknown words"],["长句","长难句看不懂结构","Long sentences"],
+        ["速度慢","读得太慢","Reading too slowly"],["走神","容易走神/没耐心","Lose focus easily"],
+        ["抓不住","抓不住文章大意","Miss the main idea"]]
+};
+const SCL = {
+  diff:{zh:["","太简单","偏易","刚刚好","偏难","太难"], en:["","Too easy","A bit easy","Just right","A bit hard","Too hard"]},
+  conf:{zh:["","很受挫","有点虚","还不错","挺有信心","信心满满"], en:["","Discouraged","Shaky","Okay","Confident","Very confident"]},
+  diffScale:{zh:["太简单","偏易","刚好","偏难","太难"], en:["Too easy","Easy","Right","Hard","Too hard"]},
+  wordsScale:{zh:["0","很少","不少","25+"], en:["0","few","many","25+"]},
+  confScale:{zh:["很受挫","一般","很有信心"], en:["Discouraged","So-so","Very confident"]}
+};
+const WILL = [["想要更难","想挑战更难一点","Want a bit harder"],["保持","这个难度正好，再读几篇","This level is right"],
+              ["想要简单","想先读简单一点的","Prefer something easier"]];
+const willLabel = (v)=>{ const r=WILL.find(x=>x[0]===v); return r?(LANG==="en"?r[2]:r[1]):v; };
+
+const state = {profile:{}, answers:{}, vIndex:0, lexile:null, bandMastery:[], adjustedLexile:null, feedback:null, willing:"想要更难", textFit:null, _tfText:""};
+const PAGES = [
+  {id:"landing"},{id:"profile"},{id:"vocab"},{id:"result"},{id:"textfit"},{id:"recommend"},{id:"feedback"},{id:"adjust"}
+];
+let reached = 0;
+
+function setLang(l){
+  LANG=l;
+  document.documentElement.lang = l==="en"?"en":"zh-CN";
+  document.getElementById('lang-zh').classList.toggle('on', l==="zh");
+  document.getElementById('lang-en').classList.toggle('on', l==="en");
+  document.getElementById('lang-zh').setAttribute('aria-pressed', l==="zh");
+  document.getElementById('lang-en').setAttribute('aria-pressed', l==="en");
+  applyStatic();
+  buildForm();
+  renderSteps(curPage);
+  if(curPage==="vocab") renderVocab();
+  if(curPage==="result"){ renderResult(); }
+  if(curPage==="textfit") renderTextFit();
+  if(curPage==="recommend") renderRecommend();
+  if(curPage==="feedback") fbUpdate();
+  if(curPage==="adjust" && state.feedback) renderAdjust(state._oldL,state.adjustedLexile,state.feedback.delta,state.feedback);
+  document.getElementById('f-note').placeholder = t('prof.placeholder');
+  document.getElementById('tf-input').placeholder = t('tf.placeholder');
+}
+function applyStatic(){
+  document.querySelectorAll('[data-i18n]').forEach(el=> el.textContent = t(el.getAttribute('data-i18n')));
+  document.querySelectorAll('[data-i18n-html]').forEach(el=> el.innerHTML = t(el.getAttribute('data-i18n-html')));
+}
+
+let curPage="landing";
+function renderSteps(curId){
+  const cur = PAGES.findIndex(p=>p.id===curId);
+  reached = Math.max(reached, cur);
+  document.getElementById('steps').innerHTML = PAGES.map((p,i)=>{
+    const active=i===cur, reachable=i<=reached;
+    let cls="step"; if(active)cls+=" active"; else if(reachable)cls+=" done";
+    const label=`${i+1}·${t('nav.'+p.id)}`;
+    if(reachable){
+      return `<button type="button" class="${cls}" ${active?'aria-current="step"':''} onclick="go('${p.id}')">${label}</button>`;
+    }
+    return `<span class="${cls}" aria-disabled="true">${label}</span>`;
+  }).join("");
+}
+
+function go(id){
+  if(document.getElementById('p-profile').classList.contains('show')) saveProfile();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById('p-'+id).classList.add('show');
+  curPage=id;
+  renderSteps(id);
+  if(id==='vocab') renderVocab();
+  if(id==='result'){ compute(); renderResult(); }
+  if(id==='textfit') renderTextFit();
+  if(id==='recommend') renderRecommend();
+  if(id==='feedback') fbUpdate();
+  window.scrollTo({top:0,behavior: prefersReduced()?'auto':'smooth'});
+  const heading=document.querySelector('#p-'+id+' h1'); if(heading) heading.focus();
+}
+
+/* reviewer-facing design rationale (outside the timed step flow) */
+let aboutReturn="landing";
+function showAbout(){
+  aboutReturn=curPage;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('show'));
+  document.getElementById('p-about').classList.add('show');
+  window.scrollTo({top:0,behavior: prefersReduced()?'auto':'smooth'});
+  const h=document.getElementById('h-about'); if(h) h.focus();
+}
+function aboutBack(){ go(aboutReturn||'landing'); }
+
+function buildForm(){
+  const ySel=document.getElementById('f-year'), mSel=document.getElementById('f-major');
+  const yPrev=ySel.value, mPrev=mSel.value;
+  ySel.innerHTML = `<option value="">${t('prof.select')}</option>`+SELECTS.year[LANG].map((o,i)=>`<option value="${SELECTS.year.zh[i]}">${o}</option>`).join("");
+  mSel.innerHTML = `<option value="">${t('prof.select')}</option>`+SELECTS.major[LANG].map((o,i)=>`<option value="${SELECTS.major.zh[i]}">${o}</option>`).join("");
+  ySel.value=yPrev; mSel.value=mPrev;
+  for(const key of ["bg","test","goal","diff"]){
+    const host=document.getElementById('f-'+key);
+    const sel=new Set([...host.querySelectorAll('.chip.sel')].map(c=>c.dataset.v));
+    host.innerHTML = CHIPS[key].map(c=>{ const on=sel.has(c[0]);
+      return `<button type="button" class="chip ${on?'sel':''}" data-v="${c[0]}" aria-pressed="${on}">${LANG==="en"?c[2]:c[1]}</button>`; }).join("");
+  }
+  const wsel = state.willing;
+  document.getElementById('fb-will').innerHTML = WILL.map(c=>{ const on=c[0]===wsel;
+    return `<button type="button" role="radio" class="chip ${on?'sel':''}" data-v="${c[0]}" aria-checked="${on}">${LANG==="en"?c[2]:c[1]}</button>`; }).join("");
+  document.getElementById('fb-diff-scale').innerHTML = SCL.diffScale[LANG].map(s=>`<span>${s}</span>`).join("");
+  document.getElementById('fb-words-scale').innerHTML = SCL.wordsScale[LANG].map(s=>`<span>${s}</span>`).join("");
+  document.getElementById('fb-conf-scale').innerHTML = SCL.confScale[LANG].map(s=>`<span>${s}</span>`).join("");
+}
+["f-bg","f-test","f-goal","f-diff"].forEach(id=>{
+  document.getElementById(id).addEventListener('click',e=>{
+    const b=e.target.closest('.chip'); if(!b) return;
+    const on=b.classList.toggle('sel'); b.setAttribute('aria-pressed', on);
+  });
+});
+document.getElementById('fb-will').addEventListener('click',e=>{
+  const b=e.target.closest('.chip'); if(!b) return;
+  document.querySelectorAll('#fb-will .chip').forEach(c=>{ c.classList.remove('sel'); c.setAttribute('aria-checked','false'); });
+  b.classList.add('sel'); b.setAttribute('aria-checked','true'); state.willing=b.dataset.v;
+});
+function collectChips(id){ return [...document.querySelectorAll('#'+id+' .chip.sel')].map(c=>c.dataset.v); }
+function saveProfile(){
+  state.profile={
+    year:document.getElementById('f-year').value, major:document.getElementById('f-major').value,
+    bg:collectChips('f-bg'), test:collectChips('f-test'),
+    goal:collectChips('f-goal'), diff:collectChips('f-diff'), note:document.getElementById('f-note').value
+  };
+}
+
+function renderVocab(){
+  const i=state.vIndex, word=WORDS[i], band=BANDS[word.b-1];
+  document.getElementById('vword').textContent=word.w;
+  document.getElementById('vlvl').textContent=fmt(t('vocab.diff'),{name:bandName(band)});
+  document.getElementById('vcount').textContent=fmt(t('vocab.count'),{i:i+1,n:WORDS.length});
+  document.getElementById('vfill').style.width=(i/WORDS.length*100)+"%";
+  const cur=state.answers[i];
+  document.getElementById('vopts').innerHTML=OPTIONS.map((o,oi)=>
+    `<button type="button" class="opt ${cur===oi?'sel':''}" role="radio" aria-checked="${cur===oi}" onclick="vPick(${oi})"><span class="mk" aria-hidden="true"></span><span>${o[LANG]}</span></button>`).join("");
+  document.getElementById('vprev').disabled=i===0;
+  document.getElementById('vnext').disabled=cur===undefined;
+  document.getElementById('vnext').textContent=(i===WORDS.length-1)?t('vocab.toResult'):t('vocab.next');
+}
+function vPick(oi){ state.answers[state.vIndex]=oi; renderVocab(); }
+function vNext(){ if(state.vIndex===WORDS.length-1){ go('result'); return;} state.vIndex++; renderVocab(); }
+function vPrev(){ if(state.vIndex>0){ state.vIndex--; renderVocab(); } }
+
+function compute(){
+  const sum={},cnt={};
+  WORDS.forEach((w,i)=>{ const s=state.answers[i]!==undefined?OPTIONS[state.answers[i]].score:0; sum[w.b]=(sum[w.b]||0)+s; cnt[w.b]=(cnt[w.b]||0)+1; });
+  state.bandMastery=BANDS.map(b=>({band:b, m: cnt[b.id]? sum[b.id]/cnt[b.id] : 0}));
+  const TH=0.6, bm=state.bandMastery; let lex;
+  if(bm[0].m<TH){ lex=BANDS[0].mid-(TH-bm[0].m)/TH*120; }
+  else{
+    let k=-1; for(let i=0;i<bm.length;i++){ if(bm[i].m>=TH) k=i; else break; }
+    if(k===bm.length-1){ lex=BANDS[k].mid+bm[k].m*120; }
+    else{ const a=bm[k],b=bm[k+1]; const frac=(a.m-TH)/((a.m-b.m)||1); lex=BANDS[k].mid+frac*(BANDS[k+1].mid-BANDS[k].mid)*0.7+60; }
+  }
+  state.lexile=Math.max(300,Math.round(lex/10)*10);
+}
+function bandForLexile(L){ let best=BANDS[0],d=1e9; BANDS.forEach(b=>{ if(Math.abs(b.mid-L)<d){d=Math.abs(b.mid-L);best=b;} }); return best; }
+function zonesFor(L){ return {comfort:[L-220,L-40],growth:[L-40,L+130],challenge:[L+130,L+320],frustration:[L+320,L+520]}; }
+
+function renderResult(){
+  const L=state.lexile;
+  document.getElementById('r-lexile').textContent=L;
+  const band=bandForLexile(L);
+  document.getElementById('r-band').textContent=bandName(band)+t('res.bandsuffix');
+  document.getElementById('r-summary').textContent=fmt(t('res.summary'),{a:L-200,L:L});
+  document.getElementById('r-live').textContent=fmt(t('a11y.resultLive'),{L:L,band:bandName(band)});
+  const z=zonesFor(L);
+  document.getElementById('r-zonebar').innerHTML=ZONE_DEFS.map(zd=>
+    `<div class="zone" style="background:${zd.color}"><span class="zicon" aria-hidden="true">${zd.icon}</span>${zd.nm[LANG]}<small>${zd.desc[LANG]}</small></div>`).join("");
+  const lo=z.comfort[0],hi=z.frustration[1],span=hi-lo;
+  const marks=[z.comfort[0],z.growth[0],z.challenge[0],z.frustration[0],z.frustration[1]];
+  document.getElementById('r-zonenums').innerHTML=marks.map(m=>`<span class="marker" style="left:${(m-lo)/span*100}%">${Math.round(m)}</span>`).join("");
+  document.getElementById('r-zonenote').innerHTML=t('res.zonenote');
+  document.getElementById('r-bars').innerHTML=state.bandMastery.map(x=>
+    `<div class="col"><span class="v">${Math.round(x.m*100)}%</span><div class="bar" style="height:0;background:${x.band.color}" data-h="${Math.max(3,x.m*100)}"></div></div>`).join("");
+  document.getElementById('r-barlabels').innerHTML=state.bandMastery.map(x=>
+    `<div class="col">${bandName(x.band)}<br><span style="opacity:.7">${x.band.mid}</span></div>`).join("");
+  setTimeout(()=>{document.querySelectorAll('#r-bars .bar').forEach(b=>b.style.height=b.dataset.h+'%');},60);
+  const strong=state.bandMastery.filter(x=>x.m>=0.7);
+  const gaps=state.bandMastery.filter(x=>x.m>0 && x.m<0.4 && x.band.mid<=L+260);
+  document.getElementById('r-strength').innerHTML= strong.length
+    ? strong.map(x=>`<span class="tg good">✓ ${bandName(x.band)} (${x.band.mid})</span>`).join("")
+    : `<span class="muted">${t('res.strength.none')}</span>`;
+  document.getElementById('r-gap').innerHTML= gaps.length
+    ? gaps.map(x=>`<span class="tg gap">△ ${bandName(x.band)} (${x.band.mid})</span>`).join("")
+    : `<span class="muted">${t('res.gap.none')}</span>`;
+  const diffs=(state.profile.diff)||[];
+  let strat=[ fmt(t('strat.base'),{a:Math.round(z.growth[0]),b:Math.round(z.growth[1])}) ];
+  ["生词多","长句","速度慢","走神","抓不住"].forEach(k=>{ if(diffs.includes(k)) strat.push(t('strat.'+k)); });
+  strat.push(t('strat.last'));
+  document.getElementById('r-strategy').innerHTML="<ul style='margin:6px 0;padding-left:20px;color:var(--ink-soft)'>"+strat.map(s=>`<li style='margin:7px 0'>${s}</li>`).join("")+"</ul>";
+}
+
+function renderRecommend(){
+  const L=state.adjustedLexile||state.lexile;
+  document.getElementById('rec-lead').innerHTML = state.adjustedLexile ? fmt(t('rec.lead.upd'),{L:L}) : t('rec.lead.base');
+  const tf=state.textFit, tfEl=document.getElementById('rec-tfnote');
+  if(tf && !tf.tooShort && tf.fitStatus){ tfEl.style.display='block'; tfEl.innerHTML=t('rec.tf.'+tf.fitStatus); }
+  else { tfEl.style.display='none'; tfEl.innerHTML=''; }
+  const ranked=MATERIALS.map(m=>{ const center=(m.lo+m.hi)/2; const overlap=(L>=m.lo-50&&L<=m.hi+50); return {m,center,overlap,dist:Math.abs(center-L)}; });
+  const best=(ranked.filter(r=>r.overlap).sort((a,b)=>a.dist-b.dist)[0]||ranked.slice().sort((a,b)=>a.dist-b.dist)[0]).m;
+  document.getElementById('rec-list').innerHTML=MATERIALS.map(m=>{
+    const isBest=m===best;
+    let fit; if(L<m.lo-100)fit=1; else if(L<m.lo)fit=2; else if(L<=m.hi)fit=4; else if(L<=m.hi+150)fit=3; else fit=1;
+    const dots=[1,2,3,4].map(d=>`<i class="${d<=fit?'on':''}"></i>`).join("");
+    const tip = L<m.lo-50? t('rec.tip.hard') : L>m.hi+50? t('rec.tip.easy') : t('rec.tip.ok');
+    return `<div class="reccard ${isBest?'match':''}">
+      <h3 style="display:flex;align-items:center;flex-wrap:wrap;margin-bottom:2px">${matName(m)}${isBest?`<span class="bestfit">★ ${t('rec.bestfit')}</span>`:''}</h3>
+      <p class="muted" style="margin:6px 0">${matDesc(m)}</p>
+      <div class="lvline"><span>${t('rec.fit')}</span><span class="dotbar" aria-hidden="true">${dots}</span><span>${fmt(t('rec.range'),{lo:m.lo,hi:m.hi})} ${tip}</span></div>
+    </div>`;
+  }).join("");
+}
+
+function fbUpdate(){
+  const d=+document.getElementById('fb-diff').value, u=+document.getElementById('fb-under').value,
+        w=+document.getElementById('fb-words').value, c=+document.getElementById('fb-conf').value;
+  document.getElementById('fb-d-v').textContent=SCL.diff[LANG][d];
+  document.getElementById('fb-u-v').textContent=u+"%";
+  document.getElementById('fb-w-v').textContent=fmt(t('fb.words.unit'),{n:w});
+  document.getElementById('fb-c-v').textContent=SCL.conf[LANG][c];
+  document.getElementById('fb-diff').setAttribute('aria-valuetext', SCL.diff[LANG][d]);
+  document.getElementById('fb-under').setAttribute('aria-valuetext', u+"%");
+  document.getElementById('fb-words').setAttribute('aria-valuetext', fmt(t('fb.words.unit'),{n:w}));
+  document.getElementById('fb-conf').setAttribute('aria-valuetext', SCL.conf[LANG][c]);
+  document.querySelectorAll('#p-feedback input[type=range]').forEach(r=>{
+    const pct=(r.value-r.min)/(r.max-r.min)*100;
+    r.style.background=`linear-gradient(90deg,var(--brand) ${pct}%,var(--line) ${pct}%)`;
+  });
+}
+
+function doAdjust(){
+  const d=+document.getElementById('fb-diff').value, u=+document.getElementById('fb-under').value,
+        w=+document.getElementById('fb-words').value, c=+document.getElementById('fb-conf').value, will=state.willing;
+  const oldL=state.adjustedLexile||state.lexile;
+  let signal=0;
+  signal+=(d-3)*-0.35; signal+=(u-70)/100*1.0; signal+=(5-w)/12; signal+=(c-3)*0.25;
+  if(will==="想要更难") signal+=0.6; if(will==="想要简单") signal-=0.6;
+  let delta=Math.round(signal*90/10)*10; delta=Math.max(-160,Math.min(160,delta));
+  let newL=Math.max(300,oldL+delta); newL=Math.round(newL/10)*10;
+  state._oldL=oldL; state.adjustedLexile=newL; state.feedback={d,u,w,c,will,delta};
+  renderAdjust(oldL,newL,delta,state.feedback);
+  go('adjust');
+}
+function renderAdjust(oldL,newL,delta,fb){
+  const banner=document.getElementById('adj-banner'); let cls,key,arrow;
+  if(delta>=20){ cls="adjust-up"; arrow="↗"; key="adj.up"; }
+  else if(delta<=-20){ cls="adjust-down"; arrow="↘"; key="adj.down"; }
+  else { cls="adjust-keep"; arrow="→"; key="adj.keep"; }
+  banner.className="adjust-banner "+cls;
+  banner.innerHTML=`<span class="arrow" aria-hidden="true">${arrow}</span><span>${fmt(t(key),{old:oldL,new:newL})}</span>`;
+  const reasons=[
+    fmt(t('adj.r.diff'),{v:SCL.diff[LANG][fb.d]}),
+    fmt(t('adj.r.under'),{v:fb.u}),
+    fmt(t('adj.r.words'),{v:fb.w}),
+    fmt(t('adj.r.conf'),{v:SCL.conf[LANG][fb.c]}),
+    fmt(t('adj.r.will'),{v:willLabel(fb.will)})
+  ];
+  document.getElementById('adj-detail').innerHTML=`<p class="muted" style="margin-top:0">${t('adj.detail.intro')}</p><div class="tags">`+
+    reasons.map(r=>`<span class="tg good" style="background:var(--brand-l);color:var(--brand-d)">${r}</span>`).join("")+`</div>`;
+  const pct=x=>Math.max(4,Math.min(100,(x-300)/1200*100));
+  document.getElementById('adj-bar-old').style.width=pct(oldL)+"%";
+  document.getElementById('adj-bar-new').style.width=pct(newL)+"%";
+  document.getElementById('adj-old-v').textContent=oldL;
+  document.getElementById('adj-new-v').textContent=newL;
+  let next;
+  if(delta>=20) next=[t('adj.next.up.1'),t('adj.next.up.2')];
+  else if(delta<=-20) next=[t('adj.next.down.1'),t('adj.next.down.2')];
+  else next=[t('adj.next.keep.1'),t('adj.next.keep.2')];
+  document.getElementById('adj-next').innerHTML="<ul style='margin:6px 0;padding-left:20px;color:var(--ink-soft)'>"+next.map(s=>`<li style='margin:7px 0'>${s}</li>`).join("")+"</ul>";
+}
+
+const SAMPLE_TEXTS={
+  easy:"Tom has a small dog. The dog is brown and very happy. Every morning they go to the park near the school. Tom likes to run, and the dog likes to play with a ball. After the park, they walk home. Tom gives the dog some water and food. Then he reads a book about animals. At night, the dog sleeps next to his bed. They are good friends.",
+  medium:"Many students find it hard to build a regular reading habit. The problem is often not ability but choice: when a text feels too difficult, motivation quickly disappears. Researchers suggest starting with material that is slightly below your comfort level, so that reading feels smooth rather than exhausting. Once the habit becomes stable, you can gradually move to harder texts. Small, consistent steps usually work better than occasional bursts of intense effort.",
+  academic:"The acquisition of academic literacy entails more than decoding individual lexical items; it requires learners to negotiate dense nominalization, embedded clauses, and discipline-specific conventions that presuppose considerable background knowledge. Consequently, comprehension breakdowns frequently originate not from isolated unfamiliar vocabulary but from the cumulative cognitive load imposed by syntactically complex, information-saturated prose."
+};
+const FITCOL={tooEasy:"var(--comfort)",suitable:"var(--growth)",challenging:"var(--challenge)",tooDifficult:"var(--frustration)"};
+const FITICON={tooEasy:"↓",suitable:"✓",challenging:"△",tooDifficult:"✕"};
+function countSyllables(w){
+  w=w.toLowerCase().replace(/[^a-z]/g,'');
+  if(!w) return 0;
+  if(w.length<=3) return 1;
+  w=w.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/,'').replace(/^y/,'');
+  const m=w.match(/[aeiouy]{1,2}/g);
+  return m? m.length : 1;
+}
+function analyzeText(text){
+  const sentences=(text.match(/[^.!?]+[.!?]+/g)||[]).filter(s=>s.trim().length);
+  const sentenceCount=Math.max(1,sentences.length);
+  const words=text.match(/[A-Za-z']+/g)||[];
+  const wordCount=words.length;
+  if(wordCount<20) return {tooShort:true, wordCount};
+  let longWordCount=0, syll=0;
+  words.forEach(w=>{ const len=w.replace(/[^A-Za-z]/g,'').length; if(len>=8) longWordCount++; syll+=countSyllables(w); });
+  const avg=wordCount/sentenceCount;
+  const longWordPercent=longWordCount/wordCount*100;
+  const ASW=syll/wordCount;
+  const fk=0.39*avg+11.8*ASW-15.59, fkC=Math.min(fk,15);
+  let estimatedLevel=240+72*fkC+((longWordCount/wordCount)-0.12)*150;
+  estimatedLevel=Math.max(250,Math.min(1600,Math.round(estimatedLevel/10)*10));
+  const band=bandForLexile(estimatedLevel);
+  const estimatedDifficulty=bandName(band);
+  const L0=state.adjustedLexile||state.lexile;
+  let fitStatus=null;
+  if(L0){
+    if(estimatedLevel < L0-40) fitStatus='tooEasy';
+    else if(estimatedLevel <= L0+130) fitStatus='suitable';
+    else if(estimatedLevel <= L0+320) fitStatus='challenging';
+    else fitStatus='tooDifficult';
+  }
+  const suggestions=[];
+  if(avg>=18) suggestions.push(t('tf.sg.chunk'));
+  if(longWordPercent>=25) suggestions.push(t('tf.sg.vocab'));
+  if(fitStatus==='tooDifficult') suggestions.push(t('tf.sg.tooDifficult'));
+  else if(fitStatus==='challenging') suggestions.push(t('tf.sg.challenging'));
+  else if(fitStatus==='suitable') suggestions.push(t('tf.sg.suitable'));
+  else if(fitStatus==='tooEasy') suggestions.push(t('tf.sg.tooEasy'));
+  (state.profile.diff||[]).forEach(d=>{ if(['生词多','长句','速度慢','走神','抓不住'].includes(d)) suggestions.push(t('strat.'+d)); });
+  const uniqueSuggestions=[...new Set(suggestions)].slice(0,4);
+  return {
+    wordCount, sentenceCount,
+    avgSentenceLength:+avg.toFixed(1),
+    longWordCount, longWordPercent:Math.round(longWordPercent),
+    estimatedDifficulty, estimatedLevel, fitStatus,
+    suggestions:uniqueSuggestions
+  };
+}
+function renderTextFit(){
+  document.getElementById('tf-input').placeholder=t('tf.placeholder');
+  if(state._tfText){ state.textFit=analyzeText(state._tfText); renderTextFitResult(); }
+  else { state.textFit=null; document.getElementById('tf-result').style.display='none'; document.getElementById('tf-live').textContent=''; }
+}
+function tfSample(key){ document.getElementById('tf-input').value=SAMPLE_TEXTS[key]||""; runTextFit(); }
+function tfClear(){ document.getElementById('tf-input').value=""; state._tfText=""; state.textFit=null; document.getElementById('tf-result').style.display='none'; document.getElementById('tf-live').textContent=''; }
+function runTextFit(){
+  const text=document.getElementById('tf-input').value||"";
+  state._tfText=text;
+  state.textFit=analyzeText(text);
+  renderTextFitResult();
+}
+function renderTextFitResult(){
+  const box=document.getElementById('tf-result'); box.style.display='block';
+  const live=document.getElementById('tf-live');
+  const r=state.textFit;
+  if(!r || r.tooShort){ box.innerHTML=`<div class="note">${t('tf.tooShort')}</div>`; live.textContent=t('tf.tooShort'); return; }
+  const L0=state.adjustedLexile||state.lexile;
+  const col=FITCOL[r.fitStatus]||'var(--brand)';
+  if(r.fitStatus) live.textContent=fmt(t('a11y.tfLive'),{diff:r.estimatedDifficulty, fit:t('tf.fit.'+r.fitStatus)});
+  let html=`<div class="card"><h3>${t('tf.result.t')}</h3>
+    <div style="display:flex;align-items:flex-end;gap:24px;flex-wrap:wrap">
+      <div><div class="lvl-sub">${t('tf.estdiff')}</div>
+        <div style="font-size:24px;font-weight:800;color:var(--brand-d)">${r.estimatedDifficulty}</div>
+        <div class="muted" style="font-size:12px">${t('tf.indexlabel')} · ${r.estimatedLevel}</div></div>`;
+  if(r.fitStatus){
+    html+=`<div style="padding-bottom:6px"><div class="lvl-sub">${t('tf.fitlabel')}</div>
+      <span class="fitbadge" style="background:${col}"><span aria-hidden="true">${FITICON[r.fitStatus]}</span> ${t('tf.fit.'+r.fitStatus)}</span></div>`;
+  }
+  html+=`</div>
+    <p class="muted" style="margin:16px 0 4px">${t('tf.overview')}</p>
+    <div class="tags">
+      <span class="tg info">${fmt(t('tf.m.words'),{v:r.wordCount})}</span>
+      <span class="tg info">${fmt(t('tf.m.sentences'),{v:r.sentenceCount})}</span>
+      <span class="tg info">${fmt(t('tf.m.asl'),{v:r.avgSentenceLength})}</span>
+      <span class="tg info">${fmt(t('tf.m.long'),{v:r.longWordCount})}</span>
+      <span class="tg info">${fmt(t('tf.m.longpct'),{v:r.longWordPercent})}</span>
+    </div>`;
+  if(L0){
+    const pct=x=>Math.max(4,Math.min(100,(x-250)/1350*100));
+    html+=`<div class="row-meter" style="margin-top:18px"><span class="nm">${t('tf.yourlevel')}</span>
+        <div class="meter"><i style="width:${pct(L0)}%;background:var(--brand)"></i></div><span class="pc">${L0}</span></div>
+      <div class="row-meter"><span class="nm">${t('tf.textlevel')}</span>
+        <div class="meter"><i style="width:${pct(r.estimatedLevel)}%;background:${col}"></i></div><span class="pc">${r.estimatedLevel}</span></div>`;
+  } else {
+    html+=`<p class="muted" style="margin-top:14px">${t('tf.nolevel')}</p>`;
+  }
+  if(r.suggestions && r.suggestions.length){
+    html+=`<p class="muted" style="margin:16px 0 4px">💡 ${t('tf.suggest.t')}</p>
+      <ul style="margin:6px 0;padding-left:20px;color:var(--ink-soft)">`+
+      r.suggestions.map(s=>`<li style="margin:7px 0">${s}</li>`).join("")+`</ul>`;
+  }
+  html+=`</div>`;
+  box.innerHTML=html;
+}
+
+function restart(){ state.answers={}; state.vIndex=0; state.lexile=null; state.adjustedLexile=null; state.feedback=null; state.textFit=null; state._tfText=""; reached=0; go('landing'); }
+
+applyStatic();
+buildForm();
+renderSteps('landing');
+document.getElementById('f-note').placeholder=t('prof.placeholder');
+document.getElementById('tf-input').placeholder=t('tf.placeholder');
+fbUpdate();
+</script>
+</body>
+</html>
